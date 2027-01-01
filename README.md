@@ -15,6 +15,10 @@ pip install git+https://github.com/Arax7X/actions-audit
 ```sh
 actions-audit .            # checks .github/workflows
 actions-audit examples/risky.yml
+
+# adopting it in an old repository: accept what is there, fail on what is new
+actions-audit . --json > baseline.json
+actions-audit . --baseline baseline.json
 ```
 
 ## What it does

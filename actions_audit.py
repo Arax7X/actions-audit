@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -109,6 +110,27 @@ def annotation(r):
     return f"::{level} file={escape(r['file'], ':,')}::{escape(r['place'] + ': ' + r['problem'])}"
 
 
+def known_key(r):
+    # Adding a step moves the numbers of the ones after it.
+    return r["file"], re.sub(r"steps\[\d+\]", "steps", r["place"]), r["problem"]
+
+
+def without_known(results, baseline):
+    """Leave out the findings an earlier --json run already listed."""
+    data = json.loads(Path(baseline).read_text(encoding="utf-8-sig"))
+    if not isinstance(data, list) or not all(
+            isinstance(r, dict) and all(isinstance(r.get(k), str) for k in ("file", "place", "problem")) for r in data):
+        raise ValueError("not a baseline: save one with --json")
+    known = Counter(known_key(r) for r in data)
+    fresh = []
+    for r in results:
+        if known[known_key(r)] > 0:
+            known[known_key(r)] -= 1
+        else:
+            fresh.append(r)
+    return fresh
+
+
 def files_in(names):
     for name in names:
         path = Path(name)
@@ -130,6 +152,7 @@ def main(argv=None):
     parser.add_argument("paths", nargs="*", default=["."], help="workflow files or a repository folder")
     parser.add_argument("--github", action="store_true", help="annotate findings in GitHub Actions")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
+    parser.add_argument("--baseline", help="--json output of an earlier run; only report what is new")
     parser.add_argument("--fail-on", choices=list(RANK) + ["never"], default="high")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
@@ -147,6 +170,12 @@ def main(argv=None):
     if not count and not broken:
         print("actions-audit: no workflow files found", file=sys.stderr)
         return 2
+    if args.baseline:
+        try:
+            results = without_known(results, args.baseline)
+        except (OSError, ValueError) as error:
+            print(f"actions-audit: {args.baseline}: {error}", file=sys.stderr)
+            return 2
     results.sort(key=lambda r: -RANK[r["severity"]])
     if args.json:
         print(json.dumps(results, indent=2))
