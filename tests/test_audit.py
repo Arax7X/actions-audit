@@ -40,5 +40,11 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(text, "::error file=a%2Cb.yml::p: x%0Ay")
 
 
+class OddTriggerTest(unittest.TestCase):
+    def test_a_trigger_that_is_not_a_name_does_not_crash(self):
+        for odd in (True, 7, [{"push": None}]):
+            self.assertIsInstance(actions_audit.audit({"on": odd, "jobs": {}}), list)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -28,7 +28,8 @@ def triggers(workflow):
     on = workflow.get("on", workflow.get(True))
     if isinstance(on, str):
         return {on}
-    return set(on or [])
+    # Anything else is not a list of events.
+    return {str(event) for event in on} if isinstance(on, (list, dict)) else set()
 
 
 def audit(workflow):
