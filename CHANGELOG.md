@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The GitHub Action takes a `baseline` input.
 - A workflow nested too deeply is reported, and the other files are still checked.
 - Catches `workflow_run` workflows that check out or paste in what a pull request controls.
 - `--baseline` reports only findings that are new since an earlier run.
