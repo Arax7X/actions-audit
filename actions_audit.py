@@ -16,9 +16,11 @@ RANK = {"high": 3, "medium": 2, "low": 1}
 UNTRUSTED = re.compile(
     r"\$\{\{\s*(github\.head_ref|github\.event\.(?:issue\.(?:title|body)|pull_request\.(?:title|body|head\.(?:ref|label))"
     r"|comment\.body|review\.body|review_comment\.body|discussion\.(?:title|body)|head_commit\.message"
-    r"|head_commit\.author\.(?:name|email)|commits[^}]*\.message))\s*\}\}")
+    r"|head_commit\.author\.(?:name|email)|commits[^}]*\.message|pages[^}]*\.page_name"
+    r"|workflow_run\.(?:head_branch|display_title|head_commit\.message)))\s*\}\}")
 INPUT = re.compile(r"\$\{\{\s*inputs\.([\w-]+)\s*\}\}")
-PR_HEAD = re.compile(r"github\.event\.pull_request\.head\.(sha|ref)|github\.head_ref|refs/pull/")
+PR_HEAD = re.compile(r"github\.event\.pull_request\.head\.(sha|ref)|github\.head_ref|refs/pull/"
+                     r"|github\.event\.workflow_run\.head_(sha|branch)")
 
 
 def as_dict(value):
@@ -86,9 +88,10 @@ def audit_step(step, place, events):
     uses = str(step.get("uses", ""))
     found.extend(audit_uses(uses, place))
     inputs = as_dict(step.get("with"))
-    if uses.startswith("actions/checkout@") and "pull_request_target" in events:
+    privileged = sorted(events & {"pull_request_target", "workflow_run"})
+    if uses.startswith("actions/checkout@") and privileged:
         if PR_HEAD.search(str(inputs.get("ref", ""))):
-            found.append(("high", place, "pull_request_target checks out the pull request's code with your secrets"))
+            found.append(("high", place, f"{privileged[0]} checks out the pull request's code with your secrets"))
     script = str(step.get("run", ""))
     if uses.startswith("actions/github-script@"):
         script = str(inputs.get("script", ""))

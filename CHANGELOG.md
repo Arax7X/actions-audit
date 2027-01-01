@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Catches `workflow_run` workflows that check out or paste in what a pull request controls.
 - `--baseline` reports only findings that are new since an earlier run.
 - Checks composite actions, including inputs pasted into their scripts.
 - A workflow whose `on:` is not a name or a list no longer crashes the audit.
