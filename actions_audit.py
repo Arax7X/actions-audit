@@ -163,7 +163,7 @@ def main(argv=None):
     for path in files_in(args.paths):
         try:
             workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+        except (OSError, UnicodeDecodeError, RecursionError, yaml.YAMLError) as error:
             print(f"actions-audit: {path}: {str(error).splitlines()[0]}", file=sys.stderr)
             broken = True
             continue
