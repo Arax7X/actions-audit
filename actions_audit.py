@@ -16,6 +16,7 @@ UNTRUSTED = re.compile(
     r"\$\{\{\s*(github\.head_ref|github\.event\.(?:issue\.(?:title|body)|pull_request\.(?:title|body|head\.(?:ref|label))"
     r"|comment\.body|review\.body|review_comment\.body|discussion\.(?:title|body)|head_commit\.message"
     r"|head_commit\.author\.(?:name|email)|commits[^}]*\.message))\s*\}\}")
+INPUT = re.compile(r"\$\{\{\s*inputs\.([\w-]+)\s*\}\}")
 PR_HEAD = re.compile(r"github\.event\.pull_request\.head\.(sha|ref)|github\.head_ref|refs/pull/")
 
 
@@ -39,6 +40,13 @@ def audit(workflow):
     top = workflow.get("permissions")
     if top == "write-all":
         found.append(("high", "permissions", "the token can write to everything"))
+    runs = as_dict(workflow.get("runs"))
+    if runs.get("using") == "composite" and isinstance(runs.get("steps"), list):
+        for number, step in enumerate(runs["steps"], 1):
+            step, place = as_dict(step), f"runs.steps[{number}]"
+            found.extend(audit_step(step, place, events))
+            for name in sorted(set(INPUT.findall(str(step.get("run", ""))))):
+                found.append(("medium", place, f"inputs.{name} is pasted into a script; pass it through env instead"))
     for name, job in as_dict(workflow.get("jobs")).items():
         job = as_dict(job)
         place = f"jobs.{name}"
@@ -107,7 +115,12 @@ def files_in(names):
         if path.is_dir():
             folder = path / ".github" / "workflows"
             folder = folder if folder.is_dir() else path
-            yield from sorted(p for p in folder.iterdir() if p.suffix in {".yml", ".yaml"})
+            found = {p for p in folder.iterdir() if p.suffix in {".yml", ".yaml"}}
+            # Actions kept in the same repository run with the same secrets.
+            for pattern in ("action.yml", "action.yaml", ".github/actions/**/action.yml",
+                            ".github/actions/**/action.yaml"):
+                found.update(path.glob(pattern))
+            yield from sorted(found)
         else:
             yield path
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Checks composite actions, including inputs pasted into their scripts.
 - A workflow whose `on:` is not a name or a list no longer crashes the audit.
 - Redirected output on Windows no longer crashes on names with letters outside its codepage.
 - Cutting the output short, as with `| head`, no longer ends in an error.
