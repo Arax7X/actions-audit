@@ -12,7 +12,7 @@ license = "MIT"
 dependencies = ["pyyaml>=6"]
 
 [project.scripts]
-actions-audit = "actions_audit:main"
+actions-audit = "actions_audit:run"
 
 [tool.setuptools]
 py-modules = ["actions_audit"]

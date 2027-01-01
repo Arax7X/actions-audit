@@ -2,6 +2,7 @@
 """Audit GitHub Actions workflows for mistakes that let outsiders run code or steal secrets."""
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -148,5 +149,17 @@ def main(argv=None):
     return 1 if any(RANK[r["severity"]] >= limit for r in results) else 0
 
 
+def run():
+    """main(), but quiet when the reader of a pipe stops early, as `head` does."""
+    try:
+        code = main()
+        sys.stdout.flush()
+        return code
+    except BrokenPipeError:
+        # Send what is still buffered nowhere, so that exiting stays quiet too.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 141
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run())
