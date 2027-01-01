@@ -90,6 +90,15 @@ def audit_step(step, place, events):
     return found
 
 
+def annotation(r):
+    def escape(text, extra=""):
+        for old, new in [("%", "%25"), ("\r", "%0D"), ("\n", "%0A")] + [(c, f"%{ord(c):02X}") for c in extra]:
+            text = text.replace(old, new)
+        return text
+    level = {"high": "error", "medium": "warning", "low": "notice"}[r["severity"]]
+    return f"::{level} file={escape(r['file'], ':,')}::{escape(r['place'] + ': ' + r['problem'])}"
+
+
 def files_in(names):
     for name in names:
         path = Path(name)
@@ -104,6 +113,7 @@ def files_in(names):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="actions-audit", description=__doc__)
     parser.add_argument("paths", nargs="*", default=["."], help="workflow files or a repository folder")
+    parser.add_argument("--github", action="store_true", help="annotate findings in GitHub Actions")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument("--fail-on", choices=list(RANK) + ["never"], default="high")
     parser.add_argument("--version", action="version", version=__version__)
@@ -125,6 +135,9 @@ def main(argv=None):
     results.sort(key=lambda r: -RANK[r["severity"]])
     if args.json:
         print(json.dumps(results, indent=2))
+    elif args.github:
+        for r in results:
+            print(annotation(r))
     else:
         for r in results:
             print(f"[{r['severity']}] {r['file']} {r['place']}: {r['problem']}")

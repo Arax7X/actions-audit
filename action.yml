@@ -1,0 +1,16 @@
+name: Actions audit
+description: Find workflow mistakes that expose secrets
+inputs:
+  path:
+    description: Repository folder or workflow file
+    default: "."
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TARGET: ${{ inputs.path }}
+      run: |
+        python3 -m venv "$RUNNER_TEMP/actions-audit"
+        "$RUNNER_TEMP/actions-audit/bin/pip" install -q "$GITHUB_ACTION_PATH"
+        "$RUNNER_TEMP/actions-audit/bin/actions-audit" --github -- "$TARGET"

