@@ -19,7 +19,7 @@ actions-audit examples/risky.yml
 
 ## What it does
 
-Finds script injection from titles and comments, `pull_request_target` running outside code, self-hosted runners open to pull requests, unpinned actions, wide token permissions and piped downloads.
+Finds script injection from titles and comments, `pull_request_target` running outside code, self-hosted runners open to pull requests, unpinned actions, wide token permissions and piped downloads. Composite actions in the repository are checked too.
 
 ## Licence
 
